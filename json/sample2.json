@@ -1,0 +1,43 @@
+{
+    "Relations": {
+        "CUSTOMER": {
+            "attributes": {
+                "customer_id": true
+            }
+        },
+        "ORDER": {
+            "attributes": {
+                "order_id": true
+            }
+        },
+        "PRODUCT": {
+            "attributes": {
+                "product_id": true
+            }
+        },
+        "LINE_ITEM": {
+            "attributes": {
+                "item_id": true
+            }
+        },
+        "DELIVERY_ADDRESS": {
+            "attributes": {
+                "address_id": true,
+                "address": false
+            }
+        },
+        "DELIVERY_ADDRESS_CUSTOMER": {
+            "attributes": {
+                "is_main": false
+            },
+            "weak": true
+        }
+    },
+    "Connections": [
+        ["CUSTOMER","ORDER","ONE_TO_MANY_ZERO"],
+        ["CUSTOMER","DELIVERY_ADDRESS_CUSTOMER","ONE_TO_MANY_ONE"],
+        ["DELIVERY_ADDRESS","DELIVERY_ADDRESS_CUSTOMER","ONE_TO_MANY_ONE"],
+        ["ORDER","LINE_ITEM","ONE_TO_MANY_ONE"],
+        ["PRODUCT","LINE_ITEM","ONE_TO_MANY_ZERO"]
+    ]
+}

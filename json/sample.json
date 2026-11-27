@@ -1,0 +1,36 @@
+{
+    "Relations": {
+        "OFFICE": {
+            "attributes": {
+                "office_id": true,
+                "office_type": false
+            }
+        },
+        "EMPLOYEE": {
+            "attributes": {
+                "employee_id": true,
+                "first_name": false,
+                "last_name": false
+            }
+        },
+        "LAPTOP": {
+            "attributes": {
+                "laptop_id": true,
+                "laptop_brand": false
+            },
+            "weak": true
+        }
+    },
+    "Connections": [
+        [
+            "EMPLOYEE",
+            "OFFICE",
+            "ONE_TO_ZERO"
+        ],
+        [
+            "EMPLOYEE",
+            "LAPTOP",
+            "ONE_TO_MANY_ONE"
+        ]
+    ]
+}

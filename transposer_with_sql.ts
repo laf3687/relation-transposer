@@ -1,11 +1,9 @@
 "use strict";
-import { Attribute, Relation, Connection, Queue, RelationConnectionWrapper} from "./erClasses.ts"
+import { Attribute, Relation, Connection, Queue, RelationConnectionWrapper } from "./erClasses.ts"
 import fs from "node:fs/promises";
 
 const allowMultiConnections = true;
 const allowRecursiveDistinctRelationBeta = true;
-
-const theLazyWay = true;
 
 // const tableCreationEngineCharsetString: string = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
 const tableCreationEngineCharsetString: string = ""
@@ -162,26 +160,14 @@ function setOneToManyConnectionOLD(relation1: Relation, relation2: Relation, ign
     })
 }
 
-function setOneToManyConnection(relation1: Relation, relation2: Relation, ignoreForeignKeys: boolean = false, isIdentifying: boolean = true, manyToMany: boolean = false, needsNotNull: boolean = false, connectionType: string) {
-    let recursive = false;
-    if (relation1 === relation2) {
-        recursive = true;
-    }
-    console.log(connectionType)
-    const primaryKeys = relation1.getPrimaryKeys() // primary keys of relation 1
-    // const relation2Connections = relation2.connectsTo // all connections of relation 2
-    // console.log(`${relation2.name}: ${relation2Connections}`)
-    const isRelation2Weak = relation2.weak
-
-
-    const relationsRequiringPrimaryKey: RelationConnectionWrapper[] = [];
-
+function getAllWeakNeighborsOfRelation(relation2: Relation): RelationConnectionWrapper[] {
+    const relationsRequiringPrimaryKey: RelationConnectionWrapper[] = []
     const queue: Queue<RelationConnectionWrapper> = new Queue();
     const visited: Set<Relation> = new Set();
-    relation2.connectsTo.forEach((r) => { 
-        const RCW = new RelationConnectionWrapper(r, relation2)
+    relation2.connectsTo.forEach((neighbor) => {
+        const RCW = new RelationConnectionWrapper(neighbor, relation2)
         queue.enqueue(RCW)
-     })
+    })
     visited.add(relation2) // add own relation to visited set
 
     while (!queue.isEmpty()) { // simple BFS traversal
@@ -196,15 +182,46 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
             }
         }
     }
+    return relationsRequiringPrimaryKey
+}
+
+function setOneToManyConnection(relation1: Relation, relation2: Relation, ignoreForeignKeys: boolean = false, isIdentifying: boolean = true, manyToMany: boolean = false, needsNotNull: boolean = false, connectionType: string, connections: Connection[]) {
+    let recursive = false;
+    if (relation1 === relation2) {
+        recursive = true;
+    }
+    console.log(connectionType)
+    const primaryKeys = relation1.getPrimaryKeys() // primary keys of relation 1
+    console.log(`${relation1.name}: ${(() => {
+        const rlnames: string[] = [];
+        relation1.connectsTo.forEach((r) => rlnames.push(r.name))
+        return rlnames.join(", ")
+    })()}`)
+    const isRelation2Weak = relation2.weak
+
+
+    const relationsRequiringPrimaryKey: RelationConnectionWrapper[] = getAllWeakNeighborsOfRelation(relation2);
+
+
 
     console.log(`${relation1.name} -> ${relation2.name}: ${relationsRequiringPrimaryKey}`)
 
+
+    let totalConnections = 0;
+    for (const relationConnection of relation1.connectsTo) {
+        if (relation2 == relationConnection) {
+            totalConnections++;
+        }
+    }
 
 
     for (const primaryKey of primaryKeys) {
         let applyWeakness = isRelation2Weak
         let keyName = primaryKey[1].name
-        
+        if (recursive) {
+            keyName += "_" + relation1.name
+        }
+
         const attributeAlreadyExists = relation2.getAttribute(keyName)
         if (!attributeAlreadyExists) {
             const foreignKeyAttribute = new Attribute(keyName, applyWeakness, true, relation1, true)
@@ -213,28 +230,64 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
             for (const rcw of relationsRequiringPrimaryKey) {
                 const externalRelation = rcw.relation
                 const externalSource = rcw.source
-                const externalForeignKeyAttribute = new Attribute(keyName, applyWeakness, true, externalSource, false)
-                externalRelation.addAttribute(externalForeignKeyAttribute)
-                externalRelation.addMustExistInConnection(externalSource, keyName, primaryKey[1].name, undefined) // TODO: re take a look at this
+                const externalForeignKeyAttribute = new Attribute(keyName, externalRelation.weak, true, externalSource, false)
+                const filteredConnections: Connection[] = connections.filter((connection) => {
+                    return connection.relation1.name === rcw.source.name
+                })
+                if (!externalRelation.getAttribute(keyName)) {
+                    externalRelation.addAttribute(externalForeignKeyAttribute)
+                    externalRelation.addMustExistInConnection(externalSource, keyName, primaryKey[1].name, filteredConnections[0].connectionType) // TODO: re take a look at this
+                }
             }
 
         } else {
-            console.warn(`${colorString(`${keyName} already exists in ${relation2.name}, filling in gap for connectionType`,255,0,0)}`)
-        }
+            console.warn(`${colorString(`${keyName} already exists in ${relation2.name}, filling in gap for connectionType`, 255, 0, 0)}`)
+            if (totalConnections > 1) { // if we have a dually linked relation
+                for (let i = 1; i < totalConnections; i++) {
+                    const linkedKeyName = `${keyName}_${i}`
+                    if (relation2.getAttribute(linkedKeyName)) {
+                        // console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist.`)
+                    } else {
+                        const foreignKeyAttribute = new Attribute(linkedKeyName, applyWeakness, true, relation1, true)
+                        relation2.addAttribute(foreignKeyAttribute)
+                        relation2.addMustExistInConnection(relation1, linkedKeyName, primaryKey[1].name, connectionType)
+                        // console.log(`${relation1.name} -> ${relation2.name}: ${relationsRequiringPrimaryKey}`)
 
-        // const foreignKeyAttribute = new Attribute(keyName, applyWeakness, true, relation1, true)
-        // relation2.addAttribute(foreignKeyAttribute)
+                        for (const rcw of relationsRequiringPrimaryKey) { // now i have to apply this key to the neighbors
+                            const externalRelation = rcw.relation
+                            const externalSource = rcw.source
+                            const externalForeignKeyAttribute = new Attribute(linkedKeyName, externalRelation.weak, true, externalSource, false)
+                            // if (externalRelation.getAttribute(linkedKeyName) === undefined) {
+                            externalRelation.addAttribute(externalForeignKeyAttribute)
+                            const filteredConnections: Connection[] = connections.filter((connection) => {
+                                return connection.relation1.name === rcw.source.name
+                            })
+
+                            externalRelation.addMustExistInConnection(externalSource, linkedKeyName, linkedKeyName, filteredConnections[0].connectionType) // TODO: what the fuck???
+                            // }
+                        }
+                        break // break so it only fills one
+                    }
+                }
+            } else {
+                // if (!relation2.getAttribute(keyName)) {
+                // relation2.addMustExistInConnection(relation1, keyName, primaryKey[1].name, connectionType)
+                // }
+                // console.log(relation2.mustExistIn)
+            }
+        }
+        // console.log(connections[0])
     }
 }
 
 
-function setManyToManyConnection(relation1: Relation, relation2: Relation, extraAttributes: Attribute[]): Relation {
-    let newRelation = new Relation(relation1.name + "_" + relation2.name, [])
-    setOneToManyConnection(relation1, newRelation, true, true, true, false, Cardinality.ONE_TO_MANY_ONE)
-    setOneToManyConnection(relation2, newRelation, true, true, true, false, Cardinality.ONE_TO_MANY_ONE)
-    newRelation.weak = true
-    return newRelation
-}
+// function setManyToManyConnection(relation1: Relation, relation2: Relation, extraAttributes: Attribute[]): Relation {
+//     let newRelation = new Relation(relation1.name + "_" + relation2.name, [])
+//     setOneToManyConnection(relation1, newRelation, true, true, true, false, Cardinality.ONE_TO_MANY_ONE)
+//     setOneToManyConnection(relation2, newRelation, true, true, true, false, Cardinality.ONE_TO_MANY_ONE)
+//     newRelation.weak = true
+//     return newRelation
+// }
 
 
 function buildRelations(relations: any): Map<String, Relation> {
@@ -292,9 +345,9 @@ function buildConnections(connections: any, relations: Map<String, Relation>): C
         const relation2 = relations.get(c[1])
 
         if (relation1 == undefined) {
-            throw new Error("There is no relation named " + relation1)
+            throw new Error("There is no relation named " + c[0])
         } else if (relation2 == undefined) {
-            throw new Error("There is no relation named " + relation2)
+            throw new Error("There is no relation named " + c[1])
         }
 
         relation1.instantiateConnection(relation2)
@@ -328,9 +381,10 @@ const relationshipConnectionsTable: any = {
     "ONE_TO_MANY_ZERO_NID": { flipped: false, ignFK: false, isID: false, MtM: false, nNN: true },
     "ONE_TO_MANY_ONE_NID": { flipped: false, ignFK: false, isID: false, MtM: false, nNN: true },
 }
-function setConnection(relation1: Relation, relation2: Relation, connectionType: string) {
+function setConnection(relation1: Relation, relation2: Relation, connectionType: string, connections: Connection[]) {
     if (connectionType === Cardinality.SUPER_TO_SUBTYPE) {
-        setSubtypeRelationConnection(relation1, relation2, "placeholder")
+        // setSubtypeRelationConnection(relation1, relation2, "placeholder")
+        throw new Error("subtype is not implemented yet")
     } else if (relationshipConnectionsTable[connectionType] !== null) {
         const conn = relationshipConnectionsTable[connectionType]
         // if (conn.flipped) {
@@ -343,7 +397,8 @@ function setConnection(relation1: Relation, relation2: Relation, connectionType:
             conn.isID,
             conn.MtM,
             conn.nNN,
-            connectionType
+            connectionType,
+            connections
         )
     } else {
         throw new Error("this connection type does not exist")
@@ -355,10 +410,11 @@ function transpose(rls: Object, cctns: string[][] | any[]) {
     const connections = buildConnections(cctns, relations)
     connections.forEach(c => {
         if (c.connectionType == "MANY_TO_MANY") {
-            let newRelation = setManyToManyConnection(c.getRelation1(), c.getRelation2(), [])
-            relations.set(newRelation.name, newRelation)
+            // let newRelation = setManyToManyConnection(c.getRelation1(), c.getRelation2(), [])
+            // relations.set(newRelation.name, newRelation)
+            throw new Error("many to many not implemented yet")
         } else {
-            setConnection(c.getRelation1(), c.getRelation2(), c.connectionType)
+            setConnection(c.getRelation1(), c.getRelation2(), c.connectionType, connections)
         }
     })
     console.log("-----------------------------------------------------------------------------------")
@@ -417,7 +473,7 @@ function relation_to_sql(relations: Map<String, Relation>) {
             let attributeName = m.attributeName
             let referenceName = m.attributeName
             if (m.mainPKNameRecursive !== undefined) {
-                referenceName = m.mainPKNameRecursive 
+                referenceName = m.mainPKNameRecursive
             }
             let relationName = m.relationConnection.name
             if (!meiMap.has(relationName)) {
@@ -670,7 +726,7 @@ async function loadRelations(filename: string) {
     const [Relations, Connections, Query] = await setRelations(filename)
     const transposedRelations = transpose(Relations, Connections)
     // plantUML(false, transposedRelations)
-    // relation_to_sql(transposedRelations)
+    relation_to_sql(transposedRelations)
     // console.log("---------------------------------------------")
     // if (Query) {
     //     createStatement(transposedRelations, Query)
