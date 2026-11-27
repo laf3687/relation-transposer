@@ -1,0 +1,37 @@
+{
+    "Relations": {
+        "A": {
+            "attributes": {
+                "a": true
+            }
+        },
+        "B": {
+            "attributes": {},
+            "weak": true
+        },
+        "C": {
+            "attributes": {
+                "c": true
+            }
+        },
+        "D": {
+            "attributes": {
+                "d": true
+            },
+            "weak": false
+        },
+        "E": {
+            "attributes": {
+                "e": true
+            }
+        }
+    },
+    "Connections": [
+        ["A","C","ONE_TO_MANY_ONE"],
+        ["C","A","ONE_TO_MANY_ONE"],
+        ["A","B","ONE_TO_MANY_ONE"],
+        ["B","D","ONE_TO_MANY_ONE"],
+        ["A","A","ONE_TO_MANY_ONE"],
+        ["D","E","ONE_TO_MANY_ONE"]
+    ]
+}

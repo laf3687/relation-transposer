@@ -230,13 +230,33 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
             for (const rcw of relationsRequiringPrimaryKey) {
                 const externalRelation = rcw.relation
                 const externalSource = rcw.source
+
                 const externalForeignKeyAttribute = new Attribute(keyName, externalRelation.weak, true, externalSource, false)
                 const filteredConnections: Connection[] = connections.filter((connection) => {
                     return connection.relation1.name === rcw.source.name
                 })
-                if (!externalRelation.getAttribute(keyName)) {
-                    externalRelation.addAttribute(externalForeignKeyAttribute)
-                    externalRelation.addMustExistInConnection(externalSource, keyName, primaryKey[1].name, filteredConnections[0].connectionType) // TODO: re take a look at this
+
+                if (externalRelation.weak) { // check if recieving end is weak
+                    if (!externalRelation.getAttribute(keyName)) {
+                        externalRelation.addAttribute(externalForeignKeyAttribute)
+                        externalRelation.addMustExistInConnection(externalSource, keyName, primaryKey[1].name, filteredConnections[0].connectionType) // TODO: re take a look at this
+                    }
+                } else {
+                    let apply = false;
+                    if (recursive) {
+                        apply = true
+                    }
+                    // console.log("checking application:")
+                    // console.log(externalSource.name)
+                    if (!externalSource.weak) {
+                        apply = false
+                    }
+                    if (apply) {
+                        if (!externalRelation.getAttribute(keyName)) {
+                            externalRelation.addAttribute(externalForeignKeyAttribute)
+                            externalRelation.addMustExistInConnection(externalSource, keyName, primaryKey[1].name, filteredConnections[0].connectionType) // TODO: re take a look at this
+                        }
+                    }
                 }
             }
 
@@ -256,6 +276,7 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
                         for (const rcw of relationsRequiringPrimaryKey) { // now i have to apply this key to the neighbors
                             const externalRelation = rcw.relation
                             const externalSource = rcw.source
+                            // if (externalRelation.weak) {
                             const externalForeignKeyAttribute = new Attribute(linkedKeyName, externalRelation.weak, true, externalSource, false)
                             // if (externalRelation.getAttribute(linkedKeyName) === undefined) {
                             externalRelation.addAttribute(externalForeignKeyAttribute)
@@ -264,6 +285,7 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
                             })
 
                             externalRelation.addMustExistInConnection(externalSource, linkedKeyName, linkedKeyName, filteredConnections[0].connectionType) // TODO: what the fuck???
+                            // }
                             // }
                         }
                         break // break so it only fills one
@@ -726,7 +748,7 @@ async function loadRelations(filename: string) {
     const [Relations, Connections, Query] = await setRelations(filename)
     const transposedRelations = transpose(Relations, Connections)
     // plantUML(false, transposedRelations)
-    relation_to_sql(transposedRelations)
+    // relation_to_sql(transposedRelations)
     // console.log("---------------------------------------------")
     // if (Query) {
     //     createStatement(transposedRelations, Query)
