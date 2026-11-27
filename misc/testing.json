@@ -1,0 +1,38 @@
+{
+    "Relations": {
+        "POST": {
+            "attributes": {
+                "post_id": true,
+                "title": false,
+                "body": false,
+                "date_posted": false
+            },
+            "datatypes": {
+                "post_id": "INT UNSIGNED AUTO_INCREMENT",
+                "title": "VARCHAR(255)",
+                "body": "LONGTEXT",
+                "date_posted": "DATETIME"
+            }
+        },
+        "COMMENT": {
+            "attributes": {
+                "comment_id": true,
+                "comment": false,
+                "date_commented": false
+            },
+            "weak":true,
+            "datatypes": {
+                "comment_id": "INT UNSIGNED AUTO_INCREMENT",
+                "comment": "LONGTEXT",
+                "date_commented": "DATETIME"
+            },
+            "recursive": {
+                "comment_id": "reply_comment_id"
+            }
+        }
+    },
+    "Connections": [
+        ["POST","COMMENT","ONE_TO_MANY_ZERO"],
+        ["COMMENT","COMMENT","ZERO_TO_MANY_ZERO"]
+    ]
+}

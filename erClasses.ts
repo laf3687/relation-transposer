@@ -1,12 +1,15 @@
 export class MustExistInConnection {
     public relationConnection;
     public attributeName;
-    public mainPKNameRecursive: string = "null";
-    public connectionType: string
-    constructor(relation: Relation, attributeName: string, connectionType: string) {
+    public mainPKNameRecursive: string | undefined;
+    public connectionType: string | undefined;
+    constructor(relation: Relation, attributeName: string, connectionType: string | undefined) {
         this.relationConnection = relation;
         this.attributeName = attributeName;
-        this.connectionType = connectionType
+        if (connectionType) {
+
+            this.connectionType = connectionType
+        }
     }
     setRecursive(attribute_string: string) {
         this.mainPKNameRecursive = attribute_string;
@@ -79,9 +82,11 @@ export class Relation {
     public weak: boolean = false;
     public isAssociativeEntity: boolean = false;
 
+    public connectsTo: Relation[] = []
+
     private subTypeData = {
         "isSubType": false,
-        "inheritedFrom": new Object
+        "inheritedFrom": {}
     }
 
 
@@ -95,7 +100,7 @@ export class Relation {
         //     this.isAssociativeEntity = true
         // }
     }
-    addMustExistInConnection(relationObject: Relation, identifierName: string, recursiveKey: string, connectionType: string) {
+    addMustExistInConnection(relationObject: Relation, identifierName: string, recursiveKey: string, connectionType: string | undefined) {
         let mei = new MustExistInConnection(relationObject, identifierName, connectionType)
         if (recursiveKey !== "null") {
             mei.setRecursive(recursiveKey)
@@ -121,7 +126,7 @@ export class Relation {
     getAttributes() {
         return this.attributes
     }
-    getAttribute(attribute_name: string) {
+    getAttribute(attribute_name: string): Attribute | undefined {
         let foundAttribute = null
         foundAttribute = this.attributes.get(attribute_name);
         return foundAttribute;
@@ -151,6 +156,10 @@ export class Relation {
         }
     }
 
+    instantiateConnection(relation2: Relation) {
+        this.connectsTo.push(relation2)
+    }
+
     toString() {
         let arr: string[] = []
         this.attributes.forEach(element => {
@@ -164,7 +173,7 @@ export class Relation {
             for (let m of this.mustExistIn) {
                 let attributeName = m.attributeName
                 let referenceName = m.attributeName
-                if (m.mainPKNameRecursive !== "null") {
+                if (m.mainPKNameRecursive !== undefined) {
                     referenceName = m.mainPKNameRecursive
                 }
                 let relationName = m.relationConnection.name
@@ -199,32 +208,32 @@ export class Relation {
 
 }
 
+export class RelationConnectionWrapper {
+    public relation: Relation
+    public source: Relation
+    constructor(relation: Relation, source: Relation) {
+        this.relation = relation
+        this.source = source
+    }
+    toString() {
+        return `{ ${this.relation.name} from ${this.source.name} }`
+    }
+}
+
 export class Connection {
-    public relation1?: Relation
-    public relation2?: Relation
+    public relation1: Relation
+    public relation2: Relation
     public connectionType: string
-    constructor(relation1: string, relation2: string, connectionType: string, relations: Map<String, Relation>) {
-        if (relations.get(relation1)) {
-            let r1 = relations.get(relation1)
-            this.relation1 = r1
-        } else {
-            throw new Error("There is no relation named " + relation1)
-        }
-
-        if (relations.get(relation2)) {
-            let r2 = relations.get(relation2)
-            this.relation2 = r2
-        } else {
-            throw new Error("There is no relation named " + relation2)
-        }
-
+    constructor(relation1: Relation, relation2: Relation, connectionType: string) {
+        this.relation1 = relation1;
+        this.relation2 = relation2;
         this.connectionType = connectionType
     }
     getRelation1() {
-        return this.relation1 || new Relation("____NULL", [])
+        return this.relation1
     }
     getRelation2() {
-        return this.relation2 || new Relation("____NULL", [])
+        return this.relation2
     }
 }
 // 5/16/25 adding a queue data structure 

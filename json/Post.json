@@ -1,0 +1,17 @@
+{
+    "Relations": {
+        "Post": {
+            "attributes": {
+                "id": true
+            },
+            "recursive": {
+                "id": "parent_post"
+            }
+        }
+    },
+    "Connections": [
+        ["Post","Post","ONE_TO_ZERO"],
+        ["Post","Post","ONE_TO_ZERO"]
+    ],
+    "Query": "Post > Post"
+}

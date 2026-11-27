@@ -1,0 +1,62 @@
+{
+    "Relations": {
+        "A": {
+            "attributes": {
+                "a": true
+            }
+        },
+        "B": {
+            "attributes": {},
+            "weak": true
+        },
+        "B_1": {
+            "attributes": {
+                "b": false
+            }
+        },
+        "C": {
+            "attributes": {
+                "c": true
+            }
+        },
+        "D": {
+            "attributes": {
+
+            },
+            "weak": true
+        },
+        "E": {
+            "attributes": {
+
+            },
+            "weak": true
+        },
+        "F": {
+            "attributes": {
+
+            },
+            "weak": true
+        },
+        "G": {
+            "attributes": {
+
+            },
+            "weak": true
+        },
+        "H": {
+            "attributes": {
+                "h": true
+            }
+        }
+    },
+    "Connections": [
+        ["A","B","ONE_TO_MANY_ZERO"],
+        ["A","B_1","ONE_TO_MANY_ZERO"],
+        ["C","B","ONE_TO_MANY_ZERO"],
+        ["B","D","ONE_TO_MANY_ZERO"],
+        ["B","E","ONE_TO_MANY_ZERO"],
+        ["E","F","ONE_TO_MANY_ZERO"],
+        ["G","F","ONE_TO_MANY_ZERO"],
+        ["H","G","ONE_TO_MANY_ZERO"]
+    ]
+}
