@@ -32,6 +32,7 @@
         ["A","B","ONE_TO_MANY_ONE"],
         ["B","D","ONE_TO_MANY_ONE"],
         ["A","A","ONE_TO_MANY_ONE"],
+        ["A","A","ONE_TO_MANY_ONE"],
         ["D","E","ONE_TO_MANY_ONE"]
     ]
 }
