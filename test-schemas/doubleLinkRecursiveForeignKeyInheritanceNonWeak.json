@@ -1,0 +1,27 @@
+{
+    "Relations": {
+        "A": {
+            "attributes": {
+                "a": true
+            }
+        },
+        "B": {
+            "attributes": {
+                "b":true
+            },
+            "weak": false
+        },
+        "C": {
+            "attributes": {
+                "c": true
+            },
+            "weak": false
+        }
+    },
+    "Connections": [
+        ["A","A","ONE_TO_MANY_ZERO"],
+        ["A","A","ONE_TO_MANY_ZERO"],
+        ["A","B","ONE_TO_MANY_ZERO"],
+        ["B","C","ONE_TO_MANY_ZERO"]
+    ]
+}

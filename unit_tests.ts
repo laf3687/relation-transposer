@@ -99,26 +99,25 @@ const tests: {
             if (!a.getAttribute("a_A")) {
                 return false;
             }
-            if (!b.getAttribute("a_A")) {
+            if (b.getAttribute("a_A")) {
                 return false;
             }
-            if (!d.getAttribute("a_A")) {
+            if (d.getAttribute("a_A")) {
                 return false;
             }
             // console.log()
             const aMei = b.mustExistIn.filter(e => { return e.attributeName === "a"; })[0];
-            const bMei = b.mustExistIn.filter(e => { return e.attributeName === "a_A"; })[0];
-            const dMei = d.mustExistIn.filter(e => { return e.attributeName === "a_A"; })[0];
-            // console.log(aMei, bMei, dMei)
+            // const bMei = b.mustExistIn.filter(e => { return e.attributeName === "a_A"; })[0];
+            // const dMei = d.mustExistIn.filter(e => { return e.attributeName === "a_A"; })[0];
             if (aMei.mainPKNameRecursive !== "a") {
                 return false;
             }
-            if (bMei.mainPKNameRecursive !== "a_A") {
-                return false;
-            }
-            if (dMei.mainPKNameRecursive !== "a_A") {
-                return false;
-            }
+            // if (bMei.mainPKNameRecursive !== "a_A") {
+            //     return false;
+            // }
+            // if (dMei.mainPKNameRecursive !== "a_A") {
+            //     return false;
+            // }
             return true;
 
         }
@@ -164,10 +163,10 @@ const tests: {
             if (!a.getAttribute("a_A_1")) {
                 return false;
             }
-            if (!b.getAttribute("a_A_1")) {
+            if (b.getAttribute("a_A_1")) { // these are not supposed to exist because its an FK in the main relation
                 return false;
             }
-            if (!d.getAttribute("a_A_1")) {
+            if (d.getAttribute("a_A_1")) {
                 return false;
             }
             // if (!d.getAttribute("a_1")) {
@@ -187,10 +186,34 @@ const tests: {
             return true;
         }
     },
+    "doubleLinkForeignKeyInheritanceNonWeak": {
+        "func": async () => {
+            const relations = await setup("test-schemas/doubleLinkForeignKeyInheritanceNonWeak.json");
+            const c = relations.get("C") as Relation;
+            if (c.getAttribute("a_1") !== undefined) {
+                return false;
+            }
+            return true;
+        }
+    },
+    "doubleLinkRecursiveForeignKeyInheritanceNonWeak": {
+        "func": async () => {
+            const relations = await setup("test-schemas/doubleLinkRecursiveForeignKeyInheritanceNonWeak.json");
+            const c = relations.get("C") as Relation;
+            if (c.getAttribute("a_A") !== undefined) {
+                return false;
+            }
+            if (c.getAttribute("a_A_1") !== undefined) {
+                return false;
+            }
+            return true;
+        }
+    }
 };
 
 const testsPassing: { [key: string]: string; } = {};
-
+const testsAmount = Object.entries(tests).length;
+let testsPassed = 0
 for (const test in tests) {
     const testObject = tests[test];
     console.log("---------------------------------------------------------------------------------------");
@@ -204,6 +227,7 @@ for (const test in tests) {
     console.log("-----------------------------------------------------------------------------------");
     if (passed) {
         console.log(`!!! ${test} passes`);
+        testsPassed++;
     } else {
         console.error(`!!! ${test} does not pass`);
     }
@@ -211,5 +235,12 @@ for (const test in tests) {
 }
 
 console.log(testsPassing);
-
+console.log(
+    (testsPassed == testsAmount)
+    ?
+    "All tests pass!"
+    :
+    `${Object.entries(testsPassing).filter(t => {return t[1] === "Failed"}).join("\n")}`
+);
 // tests.foreignKeyInheritance.func()
+// tests.recursionTest.func()
