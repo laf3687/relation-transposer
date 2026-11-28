@@ -187,8 +187,21 @@ function getAllWeakNeighborsOfRelation(relation2: Relation): RelationConnectionW
     return relationsRequiringPrimaryKey;
 }
 
+function addDataTypeToKey(originalKey: Attribute, newKey: Attribute, needsNotNull: boolean) {
+    if (originalKey.datatype) { // new code to handle datatypes
+        let datatype = originalKey.datatype;
+        if (datatype.includes("AUTO_INCREMENT")) {
+            datatype = datatype.replace(" AUTO_INCREMENT", "");
+        }
+        newKey.setDatatype(datatype);
+    }
+    if (needsNotNull) { // new code to handle NOT NULL FK
+        newKey.setForeignKeyNotNull(true);
+    }
 
-function giveAttributeToNeighbors(relation1: Relation, keyName: string, relationsRequiringPrimaryKey: RelationConnectionWrapper[], connections: Connection[], recursive: boolean) {
+}
+
+function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: string, needsNotNull: boolean, relationsRequiringPrimaryKey: RelationConnectionWrapper[], connections: Connection[], recursive: boolean) {
     for (const rcw of relationsRequiringPrimaryKey) {
         const externalRelation = rcw.relation;
         const externalSource = rcw.source;
@@ -222,6 +235,9 @@ function giveAttributeToNeighbors(relation1: Relation, keyName: string, relation
         if (recursive && ((sourceWeak && !relationWeak) || (!sourceWeak && relationWeak))) {
             applyKey = false;
         }
+
+        addDataTypeToKey(key, externalForeignKeyAttribute, needsNotNull);
+
         if (applyKey && !relationHasAttribute) {
             console.log(`${externalRelation.name} is inheriting | ${keyName} | key from ${externalSource.name} which originates from ${relation1.name}`)
             externalRelation.addAttribute(externalForeignKeyAttribute);
@@ -267,9 +283,10 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
         const attributeAlreadyExists = relation2.getAttribute(keyName);
         if (!attributeAlreadyExists) {
             const foreignKeyAttribute = new Attribute(keyName, applyWeakness, true, relation1, true);
+            addDataTypeToKey(primaryKey[1], foreignKeyAttribute, needsNotNull);
             relation2.addAttribute(foreignKeyAttribute);
             relation2.addMustExistInConnection(relation1, keyName, primaryKey[1].name, connectionType);
-            giveAttributeToNeighbors(relation1, keyName, relationsRequiringPrimaryKey, connections, recursive);
+            giveAttributeToNeighbors(relation1, primaryKey[1], keyName, needsNotNull, relationsRequiringPrimaryKey, connections, recursive);
         } else {
             console.warn(`${colorString(`${keyName} already exists in ${relation2.name}`, 255, 0, 0)}`);
             if (totalConnections > 1) { // if we have a dually linked relation
@@ -279,9 +296,10 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
                         console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist.`)
                     } else {
                         const foreignKeyAttribute = new Attribute(linkedKeyName, applyWeakness, true, relation1, true);
+                        addDataTypeToKey(primaryKey[1], foreignKeyAttribute, needsNotNull);
                         relation2.addAttribute(foreignKeyAttribute);
                         relation2.addMustExistInConnection(relation1, linkedKeyName, primaryKey[1].name, connectionType);
-                        giveAttributeToNeighbors(relation1, linkedKeyName, relationsRequiringPrimaryKey, connections, recursive);
+                        giveAttributeToNeighbors(relation1, primaryKey[1], keyName, needsNotNull, relationsRequiringPrimaryKey, connections, recursive);
                         break; // break so it only fills one
                     }
                 }
@@ -739,7 +757,7 @@ async function loadRelations(filename: string) {
     const [Relations, Connections, Query] = await setRelations(filename);
     const transposedRelations = transpose(Relations, Connections);
     // plantUML(false, transposedRelations)
-    // relation_to_sql(transposedRelations)
+    relation_to_sql(transposedRelations)
     // console.log("---------------------------------------------")
     // if (Query) {
     //     createStatement(transposedRelations, Query)

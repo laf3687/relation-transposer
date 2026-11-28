@@ -1,0 +1,57 @@
+{
+    "Relations": {
+        "productlines": {
+            "attributes": {
+                "productLine": true
+            },
+            "datatypes": {
+                "productLine": "INT UNSIGNED AUTO_INCREMENT"
+            }
+        },
+        "products": {
+            "attributes": {
+                "productCode": true
+            }
+        },
+        "orderdetails": {
+            "attributes": {},
+            "weak": true
+        },
+        "orders": {
+            "attributes": {
+                "orderNumber": true
+            }
+        },
+        "customers": {
+            "attributes": {
+                "customerNumber": true
+            }
+        },
+        "payments": {
+            "attributes": {
+                "checkNumber": true
+            },
+            "weak": true
+        },
+        "offices": {
+            "attributes": {
+                "officeCode": true
+            }
+        },
+        "employees": {
+            "attributes": {
+                "employeeNumber": true
+            }
+        }
+    },
+    "Connections": [
+        ["productlines","products","ONE_TO_MANY_ZERO"],
+        ["products","orderdetails","ONE_TO_MANY_ZERO"],
+        ["orders","orderdetails","ONE_TO_MANY_ONE"],
+        ["customers","orders","ONE_TO_MANY_ZERO"],
+        ["customers","payments","ONE_TO_MANY_ZERO"],
+        ["offices","employees","ONE_TO_MANY_ZERO"],
+        ["employees","employees","ONE_TO_MANY_ZERO"],
+        ["employees","customers","ZERO_TO_MANY_ZERO"]
+    ]
+}
