@@ -194,11 +194,11 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
     }
     // console.log(connectionType);
     const primaryKeys = relation1.getPrimaryKeys(); // primary keys of relation 1
-    // console.log(`${relation1.name}: ${(() => {
-    //     const rlnames: string[] = [];
-    //     relation1.connectsTo.forEach((r) => rlnames.push(r.name));
-    //     return rlnames.join(", ");
-    // })()}`);
+    console.log(`${relation1.name}: ${(() => {
+        const rlnames: string[] = [];
+        relation1.connectsTo.forEach((r) => rlnames.push(r.name));
+        return rlnames.join(", ");
+    })()}`);
     const isRelation2Weak = relation2.weak;
 
 
@@ -206,7 +206,7 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
 
 
 
-    // console.log(`${relation1.name} -> ${relation2.name}: ${relationsRequiringPrimaryKey}`);
+    console.log(`${relation1.name} -> ${relation2.name}: ${relationsRequiringPrimaryKey}`);
 
 
     let totalConnections = 0;
@@ -238,26 +238,44 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
                     return connection.relation1.name === rcw.source.name;
                 });
 
-                if (externalRelation.weak) { // check if recieving end is weak
-                    if (!externalRelation.getAttribute(keyName)) {
-                        externalRelation.addAttribute(externalForeignKeyAttribute);
-                        externalRelation.addMustExistInConnection(externalSource, keyName, keyName, filteredConnections[0].connectionType); // TODO: re take a look at this
-                    }
-                } else {
-                    let apply = false;
-                    if (recursive) {
-                        apply = true;
-                    }
-                    if (externalSource.weak) {
-                        apply = true;
-                    }
-                    if (apply) {
-                        if (!externalRelation.getAttribute(keyName)) {
-                            externalRelation.addAttribute(externalForeignKeyAttribute);
-                            externalRelation.addMustExistInConnection(externalSource, keyName, keyName, filteredConnections[0].connectionType); // TODO: re take a look at this
-                        }
-                    }
+                const relationWeak = externalRelation.weak;
+                const relationHasAttribute = externalRelation.getAttribute(keyName);
+                const sourceWeak = externalSource.weak;
+
+                let applyKey = false;
+                if (sourceWeak) {
+                    applyKey = true;
                 }
+                if (recursive) {
+                    applyKey = true;
+                }
+                if (applyKey && !relationHasAttribute) {
+                    // console.log(`${externalRelation.name} is inheriting | ${keyName} | key from ${relation1.name} from ${externalSource.name}`)
+                    externalRelation.addAttribute(externalForeignKeyAttribute);
+                    externalRelation.addMustExistInConnection(externalSource, keyName, keyName, filteredConnections[0].connectionType); // TODO: re take a look at this
+                }
+
+                // if (externalRelation.weak) { // check if recieving end is weak
+                //     if (!externalRelation.getAttribute(keyName) && !(externalSource.getAttribute(keyName)?.isForeignKey())) {
+                //         console.log(`${externalRelation.name} is inheriting | ${keyName} | key from ${relation1.name} from ${externalSource.name}`)
+                //         externalRelation.addAttribute(externalForeignKeyAttribute);
+                //         externalRelation.addMustExistInConnection(externalSource, keyName, keyName, filteredConnections[0].connectionType); // TODO: re take a look at this
+                //     }
+                // } else {
+                //     let apply = false;
+                //     if (recursive) {
+                //         apply = true;
+                //     }
+                //     if (externalSource.weak) {
+                //         apply = true;
+                //     }
+                //     if (apply) {
+                //         if (!externalRelation.getAttribute(keyName)) {
+                //             externalRelation.addAttribute(externalForeignKeyAttribute);
+                //             externalRelation.addMustExistInConnection(externalSource, keyName, keyName, filteredConnections[0].connectionType); // TODO: re take a look at this
+                //         }
+                //     }
+                // }
             }
 
         } else {
@@ -266,7 +284,7 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
                 for (let i = 1; i < totalConnections; i++) {
                     const linkedKeyName = `${keyName}_${i}`;
                     if (relation2.getAttribute(linkedKeyName)) {
-                        // console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist.`)
+                        console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist.`)
                     } else {
                         const foreignKeyAttribute = new Attribute(linkedKeyName, applyWeakness, true, relation1, true);
                         relation2.addAttribute(foreignKeyAttribute);
@@ -276,21 +294,26 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
                         for (const rcw of relationsRequiringPrimaryKey) { // now i have to apply this key to the neighbors
                             const externalRelation = rcw.relation;
                             const externalSource = rcw.source;
-                            // if (externalRelation.weak) {
 
                             const externalForeignKeyAttribute = new Attribute(linkedKeyName, externalRelation.weak, true, externalSource, false);
 
-                            if (externalRelation.getAttribute(linkedKeyName) === undefined) { // unit tests proclaim that this check functions as intended
+                            const filteredConnections: Connection[] = connections.filter((connection) => {
+                                return connection.relation1.name === rcw.source.name;
+                            });
 
-                                externalRelation.addAttribute(externalForeignKeyAttribute);
-                                const filteredConnections: Connection[] = connections.filter((connection) => {
-                                    return connection.relation1.name === rcw.source.name;
-                                });
-
-                                externalRelation.addMustExistInConnection(externalSource, linkedKeyName, linkedKeyName, filteredConnections[0].connectionType); // TODO: what the fuck???
-
+                            const relationHasAttribute = externalRelation.getAttribute(linkedKeyName);
+                            const sourceWeak = externalSource.weak;
+                            let applyKey = false;
+                            if (sourceWeak) {
+                                applyKey = true;
                             }
-                            // }
+                            if (recursive) {
+                                applyKey = true;
+                            }
+                            if (applyKey && !relationHasAttribute) {
+                                externalRelation.addAttribute(externalForeignKeyAttribute);
+                                externalRelation.addMustExistInConnection(externalSource, linkedKeyName, linkedKeyName, filteredConnections[0].connectionType); // TODO: what the fuck???
+                            }
                         }
                         break; // break so it only fills one
                     }

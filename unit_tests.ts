@@ -34,6 +34,16 @@ const tests: {
             return false;
         }
     },
+    "foreignKeyInheritance": {
+        "func": async () => {
+            const relations = await setup("test-schemas/foreignKeyInheritance.json");
+            const c = relations.get("C") as Relation;
+            if (c.getAttribute("a") !== undefined) {
+                return false;
+            }
+            return true;
+        }
+    },
     "associativeEntity": {
         "func": async () => {
             const relations = await setup("test-schemas/associativeEntity.json");
@@ -166,7 +176,17 @@ const tests: {
             return true;
 
         }
-    }
+    },
+    "doubleLinkForeignKeyInheritance": {
+        "func": async () => {
+            const relations = await setup("test-schemas/doubleLinkForeignKeyInheritance.json");
+            const c = relations.get("C") as Relation;
+            if (c.getAttribute("a_1") !== undefined) {
+                return false;
+            }
+            return true;
+        }
+    },
 };
 
 const testsPassing: { [key: string]: string; } = {};
@@ -191,3 +211,5 @@ for (const test in tests) {
 }
 
 console.log(testsPassing);
+
+// tests.foreignKeyInheritance.func()
