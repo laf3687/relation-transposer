@@ -208,6 +208,16 @@ const tests: {
             }
             return true;
         }
+    },
+    "complex": {
+        "func": async () => {
+            const relations = await setup("test-schemas/complex.json");
+            const f = relations.get("F") as Relation;
+            if (f.getAttribute("a_1") === undefined) { // it needs to inherit it from B's double link
+                return false;
+            }
+            return true;
+        }
     }
 };
 

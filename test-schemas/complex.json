@@ -1,0 +1,44 @@
+{
+    "Relations": {
+        "A": {
+            "attributes": {
+                "a": true
+            }
+        },
+        "B": {
+            "attributes": {},
+            "weak": true,
+            "comment": "This is an associative entity"
+        },
+        "C": {
+            "attributes": {
+                "c": true
+            }
+        },
+        "D": {
+            "attributes": {
+                "d": true
+            }
+        },
+        "E": {
+            "attributes": {
+                "e": true
+            }
+        },
+        "F": {
+            "attributes": {
+
+            },
+            "weak": true
+        }
+    },
+    "Connections": [
+        ["B","F","ONE_TO_MANY_ONE"],
+        ["B","F","ONE_TO_MANY_ONE"],
+        ["B","D","ONE_TO_MANY_ONE"],
+        ["C","B","ONE_TO_MANY_ONE"],
+        ["D","E","ONE_TO_MANY_ONE"],
+        ["A","B","ONE_TO_MANY_ONE"],
+        ["D","F","ONE_TO_MANY_ONE"]
+    ]
+}

@@ -11,6 +11,9 @@
         "products": {
             "attributes": {
                 "productCode": true
+            },
+            "datatypes": {
+                "productCode": "VARCHAR(35)"
             }
         },
         "orderdetails": {
@@ -20,27 +23,42 @@
         "orders": {
             "attributes": {
                 "orderNumber": true
+            },
+            "datatypes": {
+                "orderNumber": "INT UNSIGNED AUTO_INCREMENT"
             }
         },
         "customers": {
             "attributes": {
                 "customerNumber": true
+            },
+            "datatypes": {
+                "customerNumber": "INT UNSIGNED AUTO_INCREMENT"
             }
         },
         "payments": {
             "attributes": {
                 "checkNumber": true
             },
+            "datatypes": {
+                "checkNumber": "INT UNSIGNED AUTO_INCREMENT"
+            },
             "weak": true
         },
         "offices": {
             "attributes": {
                 "officeCode": true
+            },
+            "datatypes": {
+                "officeCode": "VARCHAR(35)"
             }
         },
         "employees": {
             "attributes": {
                 "employeeNumber": true
+            },
+            "datatypes": {
+                "employeeNumber": "INT UNSIGNED AUTO_INCREMENT"
             }
         }
     },

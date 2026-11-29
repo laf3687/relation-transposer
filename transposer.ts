@@ -206,7 +206,8 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
         const externalRelation = rcw.relation;
         const externalSource = rcw.source;
 
-        const externalForeignKeyAttribute = new Attribute(keyName, externalRelation.weak, true, externalSource, false);
+        const totalConnections = externalSource.connectsTo.filter(e => { return e == externalRelation; }).length;
+
         const filteredConnections: Connection[] = connections.filter((connection) => { // TODO: fix this linear search to be faster
             return connection.relation1.name === rcw.source.name;
         });
@@ -236,12 +237,29 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
             applyKey = false;
         }
 
-        
+
         if (applyKey && !relationHasAttribute) {
-            console.log(`${externalRelation.name} is inheriting | ${keyName} | key from ${externalSource.name} which originates from ${relation1.name}`)
+            // console.log(`${externalRelation.name} is inheriting | ${keyName} | key from ${externalSource.name} which originates from ${relation1.name}`);
+            const externalForeignKeyAttribute = new Attribute(keyName, externalRelation.weak, true, externalSource, false);
             addDataTypeToKey(key, externalForeignKeyAttribute, needsNotNull);
             externalRelation.addAttribute(externalForeignKeyAttribute);
             externalRelation.addMustExistInConnection(externalSource, keyName, keyName, filteredConnections[0].connectionType); // TODO: re take a look at this
+        } else { // another check made to see if theres any extra total connections
+            // console.log(`${externalRelation.name} was blocked from inheriting | ${keyName} | key from ${externalSource.name} which originates from ${relation1.name}`);
+            if (totalConnections > 1) { // if we have a dually linked relation
+                for (let i = 1; i < totalConnections; i++) {
+                    const linkedKeyName = `${keyName}_${i}`;
+
+                    if (externalRelation.getAttribute(linkedKeyName)) {
+                        // console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist. [2]`);
+                    } else {
+                        const externalForeignKeyAttribute = new Attribute(linkedKeyName, externalRelation.weak, true, externalSource, false);
+                        externalRelation.addAttribute(externalForeignKeyAttribute);
+                        externalRelation.addMustExistInConnection(externalSource, linkedKeyName, keyName, filteredConnections[0].connectionType); // TODO: re take a look at this
+                        break; // break so it only fills one
+                    }
+                }
+            }
         }
     }
 }
@@ -262,7 +280,7 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
 
     const relationsRequiringPrimaryKey: RelationConnectionWrapper[] = getAllWeakNeighborsOfRelation(relation2);
 
-    console.log(`${relation1.name} -> ${relation2.name}: ${relationsRequiringPrimaryKey}`);
+    // console.log(`${relation1.name} -> ${relation2.name}: ${relationsRequiringPrimaryKey}`);
 
 
     let totalConnections = 0;
@@ -288,12 +306,12 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
             relation2.addMustExistInConnection(relation1, keyName, primaryKey[1].name, connectionType);
             giveAttributeToNeighbors(relation1, primaryKey[1], keyName, needsNotNull, relationsRequiringPrimaryKey, connections, recursive);
         } else {
-            console.warn(`${colorString(`${keyName} already exists in ${relation2.name}`, 255, 0, 0)}`);
+            // console.warn(`${colorString(`${keyName} already exists in ${relation2.name}`, 255, 0, 0)}`);
             if (totalConnections > 1) { // if we have a dually linked relation
                 for (let i = 1; i < totalConnections; i++) {
                     const linkedKeyName = `${keyName}_${i}`;
                     if (relation2.getAttribute(linkedKeyName)) {
-                        console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist.`)
+                        // console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist. [1]`);
                     } else {
                         const foreignKeyAttribute = new Attribute(linkedKeyName, applyWeakness, true, relation1, true);
                         addDataTypeToKey(primaryKey[1], foreignKeyAttribute, needsNotNull);
@@ -304,7 +322,7 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
                     }
                 }
             } else {
-                console.log('procced');
+                // console.log('procced');
             }
         }
         // console.log(connections[0])
@@ -459,6 +477,7 @@ export function transpose(rls: Object, cctns: string[][] | any[], displayRelatio
 
 function relation_to_sql(relations: Map<String, Relation>) {
     console.log("-----------------------------------------------------------------------------------");
+    console.log(colorString("SET FOREIGN_KEY_CHECKS = 0;", 255, 0, 0));
     // relations.forEach(r => {
     //     console.log(`DROP TABLE IF EXISTS ${r.name.toLowerCase()};`)
     // })
@@ -536,6 +555,7 @@ function relation_to_sql(relations: Map<String, Relation>) {
         createStatement += ";";
         console.log(createStatement);
     });
+    console.log(colorString("SET FOREIGN_KEY_CHECKS = 1;", 255, 0, 0));
 }
 
 
@@ -757,7 +777,7 @@ async function loadRelations(filename: string) {
     const [Relations, Connections, Query] = await setRelations(filename);
     const transposedRelations = transpose(Relations, Connections);
     // plantUML(false, transposedRelations)
-    relation_to_sql(transposedRelations)
+    relation_to_sql(transposedRelations);
     // console.log("---------------------------------------------")
     // if (Query) {
     //     createStatement(transposedRelations, Query)
