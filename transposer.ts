@@ -236,10 +236,10 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
             applyKey = false;
         }
 
-        addDataTypeToKey(key, externalForeignKeyAttribute, needsNotNull);
-
+        
         if (applyKey && !relationHasAttribute) {
             console.log(`${externalRelation.name} is inheriting | ${keyName} | key from ${externalSource.name} which originates from ${relation1.name}`)
+            addDataTypeToKey(key, externalForeignKeyAttribute, needsNotNull);
             externalRelation.addAttribute(externalForeignKeyAttribute);
             externalRelation.addMustExistInConnection(externalSource, keyName, keyName, filteredConnections[0].connectionType); // TODO: re take a look at this
         }
@@ -299,7 +299,7 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
                         addDataTypeToKey(primaryKey[1], foreignKeyAttribute, needsNotNull);
                         relation2.addAttribute(foreignKeyAttribute);
                         relation2.addMustExistInConnection(relation1, linkedKeyName, primaryKey[1].name, connectionType);
-                        giveAttributeToNeighbors(relation1, primaryKey[1], keyName, needsNotNull, relationsRequiringPrimaryKey, connections, recursive);
+                        giveAttributeToNeighbors(relation1, primaryKey[1], linkedKeyName, needsNotNull, relationsRequiringPrimaryKey, connections, recursive);
                         break; // break so it only fills one
                     }
                 }
