@@ -222,7 +222,7 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
         if (recursive) {
             applyKey = true;
         }
-        if (!relationWeak && !sourceWeak) {
+        if (!relationWeak && !sourceWeak) { // this is to pass doubleLinkRecursiveForeignKeyInheritanceNonWeak
             applyKey = false;
         }
         /**
@@ -232,7 +232,7 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
          *      is the source weak while the relation isnt?
          *      is the relation weak while the source isnt? 
          */
-        if (recursive && ((sourceWeak && !relationWeak) || (!sourceWeak && relationWeak))) {
+        if (recursive && (sourceWeak !== relationWeak)) {
             applyKey = false;
         }
 
