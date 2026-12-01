@@ -162,7 +162,7 @@ function setOneToManyConnectionOLD(relation1: Relation, relation2: Relation, ign
     });
 }
 
-function getAllWeakNeighborsOfRelation(relation2: Relation): RelationConnectionWrapper[] {
+function getAllNeighborsOfRelation(relation2: Relation): RelationConnectionWrapper[] {
     const relationsRequiringPrimaryKey: RelationConnectionWrapper[] = [];
     const queue: Queue<RelationConnectionWrapper> = new Queue();
     const visited: Set<Relation> = new Set();
@@ -214,10 +214,11 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
 
         const relationWeak = externalRelation.weak;
         const relationHasAttribute = externalRelation.getAttribute(keyName);
+        const sourceHasAttribute = externalSource.getAttribute(keyName);
         const sourceWeak = externalSource.weak;
 
         let applyKey = false;
-        if (sourceWeak) {
+        if (sourceWeak && sourceHasAttribute) {
             applyKey = true;
         }
         if (recursive) {
@@ -239,7 +240,7 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
 
 
         if (applyKey && !relationHasAttribute) {
-            // console.log(`${externalRelation.name} is inheriting | ${keyName} | key from ${externalSource.name} which originates from ${relation1.name}`);
+            console.log(`${externalRelation.name} is inheriting | ${keyName} | key from ${externalSource.name} which originates from ${relation1.name}`);
             const externalForeignKeyAttribute = new Attribute(keyName, externalRelation.weak, true, externalSource, false);
             addDataTypeToKey(key, externalForeignKeyAttribute, needsNotNull);
             externalRelation.addAttribute(externalForeignKeyAttribute);
@@ -278,9 +279,9 @@ function setOneToManyConnection(relation1: Relation, relation2: Relation, ignore
     // })()}`);
     const isRelation2Weak = relation2.weak;
 
-    const relationsRequiringPrimaryKey: RelationConnectionWrapper[] = getAllWeakNeighborsOfRelation(relation2);
+    const relationsRequiringPrimaryKey: RelationConnectionWrapper[] = getAllNeighborsOfRelation(relation2);
 
-    // console.log(`${relation1.name} -> ${relation2.name}: ${relationsRequiringPrimaryKey}`);
+    console.log(`${relation1.name} -> ${relation2.name}: ${relationsRequiringPrimaryKey}`);
 
 
     let totalConnections = 0;

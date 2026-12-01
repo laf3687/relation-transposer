@@ -27,18 +27,19 @@
         },
         "F": {
             "attributes": {
-
+                "f": true
             },
-            "weak": true
+            "weak": false
         }
     },
     "Connections": [
-        ["B","F","ONE_TO_MANY_ONE"],
         ["B","F","ONE_TO_MANY_ONE"],
         ["B","D","ONE_TO_MANY_ONE"],
         ["C","B","ONE_TO_MANY_ONE"],
         ["D","E","ONE_TO_MANY_ONE"],
         ["A","B","ONE_TO_MANY_ONE"],
-        ["D","F","ONE_TO_MANY_ONE"]
+        ["D","F","ONE_TO_MANY_ONE"],
+        ["F","F","ONE_TO_MANY_ONE"],
+        ["B","F","ONE_TO_MANY_ONE"]
     ]
 }

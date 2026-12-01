@@ -216,6 +216,45 @@ const tests: {
             if (f.getAttribute("a_1") === undefined) { // it needs to inherit it from B's double link
                 return false;
             }
+            if (f.getAttribute("c_1") === undefined) { // it needs to inherit it from B's double link
+                return false;
+            }
+            if (f.getAttribute("f_F") === undefined) { // it needs to inherit from recursion
+                return false;
+            }
+            return true;
+        }
+    },
+    "realWorldExample": {
+        "func": async () => {
+            const relations = await setup("test-schemas/realWorldExample.json");
+            const contact = relations.get("CONTACT") as Relation
+            const coworker = relations.get("CO_WORKER") as Relation
+            const friend = relations.get("FRIEND") as Relation
+            if (!contact.getAttribute("company_name")) {
+                return false;
+            }
+            if (coworker.getAttribute("company_name")) {
+                return false;
+            }
+            if (friend.getAttribute("company_name")) {
+                return false;
+            }
+
+            return true;
+        }
+    },
+    "doubleWeakPass": {
+        "func": async () => {
+            const relations = await setup("test-schemas/doubleWeakPass.json");
+            const b = relations.get("D") as Relation;
+            const d = relations.get("D") as Relation;
+            if (b.getAttribute("c")) {
+                return false;
+            }
+            if (d.getAttribute("c")) {
+                return false;
+            }
             return true;
         }
     }
@@ -247,10 +286,10 @@ for (const test in tests) {
 console.log(testsPassing);
 console.log(
     (testsPassed == testsAmount)
-    ?
-    "All tests pass!"
-    :
-    `${Object.entries(testsPassing).filter(t => {return t[1] === "Failed"}).join("\n")}`
+        ?
+        "All tests pass!"
+        :
+        `${Object.entries(testsPassing).filter(t => { return t[1] === "Failed" }).join("\n")}`
 );
 // tests.foreignKeyInheritance.func()
 // tests.doubleLinkAlteredOrder.func()

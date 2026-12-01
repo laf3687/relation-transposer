@@ -1,0 +1,28 @@
+{
+    "Relations": {
+        "A": {
+            "attributes": {
+                "a": true
+            }
+        },
+        "B": {
+            "attributes": {},
+            "weak": true,
+            "comment": "This is an associative entity"
+        },
+        "C": {
+            "attributes": {
+                "c": true
+            }
+        },
+        "D": {
+            "attributes": {},
+            "weak": true
+        }
+    },
+    "Connections": [
+        ["B","D","ONE_TO_MANY_ONE"],
+        ["A","B","ONE_TO_MANY_ONE"],
+        ["C","A","ONE_TO_MANY_ONE"]
+    ]
+}

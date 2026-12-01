@@ -1,0 +1,82 @@
+{
+    "Relations": {
+        "CONTACT": {
+            "attributes": {
+                "contact_id": true
+            }
+        },
+        "EMAIL": {
+            "attributes": {
+                "email": true
+            }
+        },
+        "PHONE": {
+            "attributes": {
+                "phone_number": true
+            }
+        },
+        "COMPANY": {
+            "attributes": {
+                "company_name": true
+            }
+        },
+        "CO_WORKER": {
+            "attributes": {
+                
+            },
+            "weak":true 
+        },
+        "VENDOR": {
+            "attributes": {
+                
+            },
+            "weak":true 
+        },
+        "PERSONAL": {
+            "attributes": {
+                
+            },
+            "weak":true 
+        },
+        "FRIEND": {
+            "attributes": {
+                
+            },
+            "weak":true 
+        },
+        "RELATIVE": {
+            "attributes": {
+                
+            },
+            "weak":true 
+        },
+        "VENDOR_TYPE": {
+            "attributes": {
+                "vendor_type_id": true
+            }
+        },
+        "CONTACT_PHONE": {
+            "attributes": {
+            },
+            "weak":true
+        },
+        "VENDOR_VENDOR_TYPE": {
+            "attributes": {
+            },
+            "weak":true
+        }
+    },
+    "Connections": [
+        ["CONTACT","EMAIL","ONE_TO_MANY_ZERO"],
+        ["COMPANY","CONTACT","ZERO_TO_MANY_ZERO"],
+        ["CONTACT","CONTACT_PHONE","ONE_TO_MANY_ONE"],
+        ["PHONE","CONTACT_PHONE","ONE_TO_MANY_ZERO"],
+        ["CONTACT","CO_WORKER","ONE_TO_ZERO"],
+        ["CONTACT","VENDOR","ONE_TO_ZERO"],
+        ["CONTACT","PERSONAL","ONE_TO_ZERO"],
+        ["PERSONAL","RELATIVE","ONE_TO_ZERO"],
+        ["PERSONAL","FRIEND","ONE_TO_ZERO"],
+        ["VENDOR","VENDOR_VENDOR_TYPE","ONE_TO_MANY_ONE"],
+        ["VENDOR_TYPE","VENDOR_VENDOR_TYPE","ONE_TO_ZERO"]
+    ]
+}
