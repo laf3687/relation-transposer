@@ -257,6 +257,23 @@ const tests: {
             }
             return true;
         }
+    },
+    "recursiveDoubleWeakPass": {
+        "func": async () => {
+            const relations = await setup("test-schemas/recursiveDoubleWeakPass.json");
+            const b = relations.get("B") as Relation;
+            const d = relations.get("D") as Relation;
+            if (b.getAttribute("a_A_1")) {
+                return false;
+            }
+            if (b.getAttribute("c")) {
+                return false;
+            }
+            if (d.getAttribute("c")) {
+                return false;
+            }
+            return true;
+        }
     }
 };
 

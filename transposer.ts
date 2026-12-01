@@ -221,12 +221,12 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
         if (sourceWeak && sourceHasAttribute) {
             applyKey = true;
         }
-        if (recursive) {
-            applyKey = true;
-        }
-        if (!relationWeak && !sourceWeak) { // this is to pass doubleLinkRecursiveForeignKeyInheritanceNonWeak
-            applyKey = false;
-        }
+        // if (recursive) {
+        //     applyKey = true;
+        // }
+        // if (!relationWeak && !sourceWeak) { // this is to pass doubleLinkRecursiveForeignKeyInheritanceNonWeak
+        //     applyKey = false;
+        // }
         /**
          * exclusive recursion check
          * this is to check recursionTest and doubleLinkRecursion
@@ -234,9 +234,9 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
          *      is the source weak while the relation isnt?
          *      is the relation weak while the source isnt? 
          */
-        if (recursive && (sourceWeak !== relationWeak)) {
-            applyKey = false;
-        }
+        // if (recursive && (sourceWeak !== relationWeak)) {
+        //     applyKey = false;
+        // }
 
 
         if (applyKey && !relationHasAttribute) {
@@ -251,7 +251,8 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
                 for (let i = 1; i < totalConnections; i++) {
                     const linkedKeyName = `${keyName}_${i}`;
 
-                    if (externalRelation.getAttribute(linkedKeyName)) {
+                    if (relationHasAttribute || sourceHasAttribute) {
+                    // if (relationHasAttribute) {
                         // console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist. [2]`);
                     } else {
                         const externalForeignKeyAttribute = new Attribute(linkedKeyName, externalRelation.weak, true, externalSource, false);
