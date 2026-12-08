@@ -228,9 +228,9 @@ const tests: {
     "realWorldExample": {
         "func": async () => {
             const relations = await setup("test-schemas/realWorldExample.json");
-            const contact = relations.get("CONTACT") as Relation
-            const coworker = relations.get("CO_WORKER") as Relation
-            const friend = relations.get("FRIEND") as Relation
+            const contact = relations.get("CONTACT") as Relation;
+            const coworker = relations.get("CO_WORKER") as Relation;
+            const friend = relations.get("FRIEND") as Relation;
             if (!contact.getAttribute("company_name")) {
                 return false;
             }
@@ -274,12 +274,54 @@ const tests: {
             }
             return true;
         }
+    },
+    "tripleLink": {
+        "func": async () => {
+            const relations = await setup("test-schemas/tripleLink.json");
+            const b = relations.get("B") as Relation;
+            const d = relations.get("D") as Relation;
+            if (!b.getAttribute("a_1") || !b.getAttribute("a_2")) {
+                return false;
+            }
+            if (!d.getAttribute("a_1") || !d.getAttribute("a_2")) {
+                return false;
+            }
+            return true;
+        }
+    },
+    "tripleLinkAlteredOrder": {
+        "func": async () => {
+            const relations = await setup("test-schemas/tripleLinkAlteredOrder.json");
+            const b = relations.get("B") as Relation;
+            const d = relations.get("D") as Relation;
+            if (!b.getAttribute("a_1") || !b.getAttribute("a_2")) {
+                return false;
+            }
+            if (!d.getAttribute("a_1") || !d.getAttribute("a_2")) {
+                return false;
+            }
+            return true;
+        }
+    },
+    "tripleLinkAlteredOrderNonWeak": {
+        "func": async () => {
+            const relations = await setup("test-schemas/tripleLinkAlteredOrderNonWeak.json");
+            const b = relations.get("B") as Relation;
+            const d = relations.get("D") as Relation;
+            if (!b.getAttribute("a_1") || !b.getAttribute("a_2")) {
+                return false;
+            }
+            if (d.getAttribute("a_1") || d.getAttribute("a_2")) {
+                return false;
+            }
+            return true;
+        }
     }
 };
 
 const testsPassing: { [key: string]: string; } = {};
 const testsAmount = Object.entries(tests).length;
-let testsPassed = 0
+let testsPassed = 0;
 for (const test in tests) {
     const testObject = tests[test];
     console.log("---------------------------------------------------------------------------------------");
@@ -306,7 +348,7 @@ console.log(
         ?
         "All tests pass!"
         :
-        `${Object.entries(testsPassing).filter(t => { return t[1] === "Failed" }).join("\n")}`
+        `${Object.entries(testsPassing).filter(t => { return t[1] === "Failed"; }).join("\n")}`
 );
 // tests.foreignKeyInheritance.func()
 // tests.doubleLinkAlteredOrder.func()

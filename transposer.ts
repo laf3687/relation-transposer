@@ -252,7 +252,7 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
                     const linkedKeyName = `${keyName}_${i}`;
 
                     if (relationHasAttribute || sourceHasAttribute) {
-                    // if (relationHasAttribute) {
+                        // if (relationHasAttribute) {
                         // console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist. [2]`);
                     } else {
                         const externalForeignKeyAttribute = new Attribute(linkedKeyName, externalRelation.weak, true, externalSource, false);
@@ -454,6 +454,75 @@ function setConnection(relation1: Relation, relation2: Relation, connectionType:
     }
 }
 
+function sortRelationsByPriorityOrder(relations: Map<String, Relation>): Map<String, Relation> {
+    const sortedRelations = new Map<String, Relation>();
+    const relationSet: Set<Relation> = new Set();
+    const circularDependentRelations: Set<Relation> = new Set();
+    while (!(relationSet.size == relations.size)) {
+        for (const r of relations) {
+            const relation = r[1];
+            console.log(`-- attempting to place ${relation.name}`);
+            const mei = relation.mustExistIn;
+            if (!relationSet.has(relation)) {
+                if (mei.length > 0) {
+                    let pushable = true;
+                    let isCirc = false;
+                    const otherRelationsItNeeds: Set<Relation> = new Set();
+                    for (const meiConnection of mei) {
+                        const meiRelation = meiConnection.relationConnection;
+                        if (!relationSet.has(meiRelation) && relation !== meiRelation) {
+                            pushable = false;
+                            console.log(`!! \t blocked ${relation.name} since it needs ${meiRelation.name}`);
+                            otherRelationsItNeeds.add(meiRelation);
+                            // break; // skip if it needs to connect to a relation that isn't placed yet
+                        }
+                        for (const meiOfmeiConnection of meiRelation.mustExistIn) {
+                            const meiOfmeiRelation = meiOfmeiConnection.relationConnection;
+                            if (
+                                meiOfmeiRelation === relation
+                                &&
+                                meiRelation !== relation
+                            ) {
+                                circularDependentRelations.add(relation);
+                                // otherRelationsItNeeds.push(meiRelation);
+                                isCirc = true;
+                                console.log(`!! \t blocked ${relation.name} since it is circular dependent with ${meiRelation.name}`);
+                                pushable = false;
+                            }
+                        }
+                    }
+                    for (const circRelation of circularDependentRelations) {
+                        if (isCirc) {
+                            otherRelationsItNeeds.delete(circRelation);
+                        } else {
+                            if (relationSet.has(circRelation)) {
+                                otherRelationsItNeeds.delete(circRelation);
+                            }
+                        }
+                    }
+                    if (otherRelationsItNeeds.size === 0) {
+                        pushable = true;
+                    }
+                    if (pushable && !relationSet.has(relation)) {
+                        console.log(`^^ placed ${relation.name} [1]`);
+                        relationSet.add(relation);
+                    }
+                } else {
+                    console.log(`^^ placed ${relation.name} [2]`);
+                    relationSet.add(relation);
+                }
+            }
+        }
+        console.log(`Current Placed Relations: ${[...relationSet].map((r) => r.name).join(" ")
+            }`);
+    }
+    for (const r of relationSet) {
+        sortedRelations.set(r.name, r);
+    }
+    return sortedRelations;
+
+}
+
 export function transpose(rls: Object, cctns: string[][] | any[], displayRelations: boolean = true) {
     const relations = buildRelations(rls);
     const connections = buildConnections(cctns, relations);
@@ -471,6 +540,12 @@ export function transpose(rls: Object, cctns: string[][] | any[], displayRelatio
         relations.forEach(r => {
             console.log(r.toString());
         });
+        console.log("in order:");
+        const sortedRelations = sortRelationsByPriorityOrder(relations);
+        sortedRelations.forEach(r => {
+            console.log(r.toString());
+        });
+
     }
     return relations;
 }
@@ -779,40 +854,15 @@ async function loadRelations(filename: string) {
     const [Relations, Connections, Query] = await setRelations(filename);
     const transposedRelations = transpose(Relations, Connections);
     // plantUML(false, transposedRelations)
-    relation_to_sql(transposedRelations);
+    // relation_to_sql(transposedRelations);
     // console.log("---------------------------------------------")
     // if (Query) {
     //     createStatement(transposedRelations, Query)
     // }
 }
-// const args = process.argv.at(2);
-
-// console.log(args)
-
-// loadRelations(args || "none");
-
-// loadRelations("ACME_Online.json")
-
 
 if (import.meta.filename === resolve(process.argv[1])) {
     // console.log('Running as the main (parent) script');
     const args = process.argv.at(2) as string;
     loadRelations(args);
 }
-
-// function getParentRelation(relationName: string): Relation {
-//     if (transposed_relations.has(relationName)) {
-//         let relation: any = transposed_relations.get(relationName)
-//         let isParent = false
-//         while (relation?.isSubType()) {
-//             relation = relation.getInheritedFrom()
-//         }
-//         return relation
-
-//     } else {
-//         throw new Error("This relation does not exist.")
-//     }
-// }
-
-// let parent = getParentRelation("JUNIOR")
-// console.log(parent.name)
