@@ -7,7 +7,7 @@ I find this very useful for database design and transferring E-R Diagrams into t
 To try the tool out, pass one of the example JSON files in this repository as a parameter when running this program.
 
 ```
-node transposer_with_sql.ts json/relation.json 
+node transposer.ts json/realWorldExample.json
 ```
 
 Note: This tool cannot transpose relations perfectly (especially with complex diagrams and circular dependencies), and it is recommended to manually check the outputs of this tool whenever possible.

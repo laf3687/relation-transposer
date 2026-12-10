@@ -540,12 +540,11 @@ export function transpose(rls: Object, cctns: string[][] | any[], displayRelatio
         relations.forEach(r => {
             console.log(r.toString());
         });
-        console.log("in order:");
-        const sortedRelations = sortRelationsByPriorityOrder(relations);
-        sortedRelations.forEach(r => {
-            console.log(r.toString());
-        });
-
+        // console.log("in order:");
+        // const sortedRelations = sortRelationsByPriorityOrder(relations);
+        // sortedRelations.forEach(r => {
+        //     console.log(r.toString());
+        // });
     }
     return relations;
 }
@@ -854,11 +853,11 @@ async function loadRelations(filename: string) {
     const [Relations, Connections, Query] = await setRelations(filename);
     const transposedRelations = transpose(Relations, Connections);
     // plantUML(false, transposedRelations)
-    // relation_to_sql(transposedRelations);
-    // console.log("---------------------------------------------")
-    // if (Query) {
-    //     createStatement(transposedRelations, Query)
-    // }
+    relation_to_sql(sortRelationsByPriorityOrder(transposedRelations));
+    if (Query) {
+        console.log("---------------------------------------------")
+        createStatement(transposedRelations, Query)
+    }
 }
 
 if (import.meta.filename === resolve(process.argv[1])) {

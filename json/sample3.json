@@ -1,0 +1,81 @@
+{
+    "Relations": {
+        "PLAYER": {
+            "attributes": {
+                "user_id": true,
+                "username": false
+            },
+            "datatypes": {
+                "user_id": "UUID",
+                "username": "VARCHAR(20)"
+            }
+        },
+        "PROFILE": {
+            "attributes": {
+                "profile_id": true,
+                "profile_name": false
+            },
+            "datatypes": {
+                "profile_id": "UUID",
+                "profile_name": "VARCHAR(50) UNIQUE NOT NULL"
+            }
+        },
+        "PLAYER_PROFILE_JNT": {
+            "attributes": {
+                "coins": false,
+                "gems": false
+            },
+            "datatypes": {
+                "coins": "INT UNSIGNED NOT NULL",
+                "gems": "INT UNSIGNED NOT NULL"
+            },
+            "weak": true
+        },
+        "ITEM_INVENTORY": {
+            "attributes": {
+                "slot": false,
+                "unqiue_item_id": false,
+                "obtained": false
+            },
+            "datatypes": {
+                "slot": "INT",
+                "unqiue_item_id": "UUID UNIQUE",
+                "obtained": "DATETIME"
+            },
+            "weak": true
+        },
+        "ITEM": {
+            "attributes": {
+                "item_identifier": true,
+                "stack_size": false
+            },
+            "datatypes": {
+                "item_identifier": "VARCHAR(100)",
+                "stack_size": "TINYINT UNSIGNED"
+            }
+        }
+    },
+    "Connections": [
+        [
+            "PLAYER",
+            "PLAYER_PROFILE_JNT",
+            "ONE_TO_MANY_ONE"
+        ],
+        [
+            "PLAYER_PROFILE_JNT",
+            "ITEM_INVENTORY",
+            "ONE_TO_MANY_ONE"
+        ],
+        [
+            "ITEM",
+            "ITEM_INVENTORY",
+            "ONE_TO_MANY_ONE"
+        ],
+        [
+            "PROFILE",
+            "PLAYER_PROFILE_JNT",
+            "ONE_TO_MANY_ONE"
+        ]
+    ],
+    "Query": "PLAYER > PLAYER_PROFILE_JNT > PROFILE"
+}
