@@ -61,106 +61,6 @@ function setSubtypeRelationConnection(supertype: Relation, subtype: Relation, co
     subtype.setSubType(true);
 }
 
-function setOneToManyConnectionOLD(relation1: Relation, relation2: Relation, ignoreForeignKeys: boolean = false, isIdentifying: boolean = true, manyToMany: boolean = false, needsNotNull: boolean = false, connectionType: string) {
-    let recursive = false;
-    if (relation1 === relation2) {
-        recursive = true;
-    }
-    relation1.getPrimaryKeys().forEach(key => {
-        if (ignoreForeignKeys) { // if ignoring foreign keys
-            if (key.isForeignKey() && !relation1.isSubType()) { // needs to inherit PKS from a subtype.
-                return;
-            }
-        }
-        let keyName = key.name;
-        let pkBoolean = false;
-
-        // 5/15/26 recursion thing and added the && check
-        if (relation2.getAttribute(keyName) && !recursive) {
-            if (allowRecursiveDistinctRelationBeta) {
-                // 5/17/26 added this check here due to weird subtyping stuff
-                if (!relation1.getAttribute(keyName)) {
-                    keyName = keyName + "_" + relation1.name.toLowerCase();
-                }
-            } else {
-                throw new Error("Error. Major error happened, or Recursive Relationships with Distinct Relations is not enabled.");
-            }
-        }
-
-        if (recursive) {
-            // 5/14/26 new addition for custom recursive attribute names
-            if (key.recursiveAttributeName) {
-                keyName = key.recursiveAttributeName;
-            } else {
-                keyName = relation1.name.toLowerCase() + "_" + keyName;
-            }
-            pkBoolean = false;
-        }
-        if (!isIdentifying) {
-            pkBoolean = false;
-        }
-
-        if (relation1.isSubType() && !recursive) { // NEW ADDITION FOR SUBTYPE STUFF
-            keyName = relation1.name.toLowerCase() + "_" + keyName;
-            // 5/16/25 i commented this pk boolean thing out because it was breaking MtM connections w/ subtypes
-            // 5/16/25 LATER: revert
-            pkBoolean = false;
-            // 5/16/25 associative entity check???
-            if (!relation2.isSubType() && relation2.weak && relation2.isAssociativeEntity) {
-                pkBoolean = true;
-            }
-        }
-
-
-        // 5/16/25 moved MtM check here due to issues with conflicting items above
-        if (manyToMany) {
-            pkBoolean = true;
-        }
-
-
-        // 5/14/26 new code to handle multi-connections A |--{ B, A |--{ B
-        let duplicate_pk_connections = 0;
-        relation2.mustExistIn.forEach(connection => {
-            if (connection.mainPKNameRecursive === key.name) {
-                duplicate_pk_connections++;
-            }
-        });
-
-        if (duplicate_pk_connections > 0) {
-            if (allowMultiConnections) {
-                keyName += "_" + (duplicate_pk_connections + 1);
-            } else { // 5/15/26 new code to handle multi-connections 
-                throw new Error("Multi connection is not enabled. Enable the constant allowMultiConnections at the top of this file.");
-            }
-        }
-
-        if (relation2.weak === true && !relation1.isSubType()) { // new code to handle set weak entities || 5/16/25 edited so that subtype relationships cannot make PKS.
-            // console.log(colorString(`triggered by ${relation1.name} -> ${relation2.name}`,255,0,0))
-            pkBoolean = true;
-        }
-
-        let foreignKey = new Attribute(keyName, pkBoolean, true, relation1, false); // forced (TRUE) for now
-
-        if (key.datatype) { // new code to handle datatypes
-            let datatype = key.datatype;
-            if (datatype.includes("AUTO_INCREMENT")) {
-                datatype = datatype.replace(" AUTO_INCREMENT", "");
-            }
-            console.log(`${key.name} in ${relation1.name} -> ${relation2.name}.`);
-            foreignKey.setDatatype(datatype);
-        } else {
-            console.log(`${key.name} in ${relation1.name} has no datatype.`);
-        }
-
-        if (needsNotNull) { // new code to handle NOT NULL FK
-            console.log(relation1.name + " -> " + relation2.name + ": putting not null");
-            foreignKey.setForeignKeyNotNull(true);
-        }
-
-        relation2.addAttribute(foreignKey);
-        relation2.addMustExistInConnection(relation1, keyName, key.name, connectionType); // creates MEI connection
-    });
-}
 
 function getAllNeighborsOfRelation(relation2: Relation): RelationConnectionWrapper[] {
     const relationsRequiringPrimaryKey: RelationConnectionWrapper[] = [];
@@ -251,14 +151,14 @@ function giveAttributeToNeighbors(relation1: Relation, key: Attribute, keyName: 
                 for (let i = 1; i < totalConnections; i++) {
                     const linkedKeyName = `${keyName}_${i}`;
 
-                    if (relationHasAttribute || sourceHasAttribute) {
+                    if (!(relationHasAttribute || sourceHasAttribute)) {
                         // if (relationHasAttribute) {
-                        // console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist. [2]`);
-                    } else {
                         const externalForeignKeyAttribute = new Attribute(linkedKeyName, externalRelation.weak, true, externalSource, false);
                         externalRelation.addAttribute(externalForeignKeyAttribute);
                         externalRelation.addMustExistInConnection(externalSource, linkedKeyName, keyName, filteredConnections[0].connectionType); // TODO: re take a look at this
                         break; // break so it only fills one
+                    } else {
+                        // console.warn(`${linkedKeyName}: A doubly connected relation's attribute might already exist. [2]`);
                     }
                 }
             }
@@ -619,8 +519,8 @@ function relation_to_sql(relations: Map<String, Relation>) {
                 referenceNames.push(reference.get("referenceName"));
             }
             let defaultString = `\n    ${colorString("CONSTRAINT", 0, 155, 255)} ${r.name.toLowerCase()}_${attribute.toLocaleLowerCase()}_fk ${colorString("FOREIGN KEY", 210, 210, 23)} (${attributeNames.join(", ")}) ${colorString("REFERENCES", 210, 210, 23)} ${attribute.toLocaleLowerCase()} (${referenceNames.join(", ")})`;
-            // defaultString += `\n        ${colorString("ON UPDATE CASCADE", 255, 255, 255)}`
-            // defaultString += `\n        ${colorString("ON DELETE CASCADE", 255, 255, 255)}`
+            defaultString += `\n        ${colorString("ON UPDATE CASCADE", 255, 255, 255)}`
+            defaultString += `\n        ${colorString("ON DELETE CASCADE", 255, 255, 255)}`
             stringArray.push(defaultString);
         });
         createStatement += stringArray.join(",");
